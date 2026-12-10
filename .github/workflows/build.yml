@@ -1,0 +1,52 @@
+name: APK yig
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    if: github.event.repository.private
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      # Imza acari bir defe yaranir ve repoda qalir ki, yenilemeler kohne tetbiqin ustune qurulsun.
+      # Repo PRIVATE olmalidir.
+      - name: Imza acari
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mono"
+            git config user.name github-actions
+            git config user.email github-actions@users.noreply.github.com
+            git add debug.keystore
+            git commit -m "Imza acari"
+            git push
+          fi
+
+      - name: Yig
+        run: |
+          mkdir -p src
+          cp MainActivity.java src/
+          gradle assembleDebug --no-daemon
+
+      # APK "Releases" bolmesine zipsiz fayl kimi qoyulur
+      - name: APK-ni paylas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/outputs/apk/debug/*.apk Mono.apk
+          gh release create "mono-${{ github.run_number }}" Mono.apk --title "Mono ${{ github.run_number }}" --notes "Yeni versiya"
