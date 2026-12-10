@@ -38,7 +38,7 @@ public class MonoService extends AccessibilityService {
             "bank", "m10", "wallet", "kapital", "pasha", "birbank", "leo", "abb", "rabita",
             "yelo", "emanat", "million", "portmanat", "pay", "password", "authenticator",
             "keepass", "bitwarden", "asan", "com.android.settings", "packageinstaller",
-            "permissioncontroller", "az.seymur.asistent", "com.android.vending"
+            "permissioncontroller", "systemui", "az.seymur.asistent", "com.android.vending"
     };
 
     /* Bu sozler olan duymeye basmazdan evvel tesdiq istenilir */
