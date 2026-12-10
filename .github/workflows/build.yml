@@ -9,7 +9,6 @@ permissions:
 
 jobs:
   apk:
-    if: github.event.repository.private
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,13 +22,16 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      # Imza acari bir defe yaranir ve repoda qalir ki, yenilemeler kohne tetbiqin ustune qurulsun.
-      # Repo PRIVATE olmalidir.
+      # Private repoda imza acari saxlanilir (yenilemeler ustune qurulur).
+      # Public repoda acar muveqqetidir ve hec vaxt commit olunmur.
       - name: Imza acari
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
         run: |
           if [ ! -f debug.keystore ]; then
             keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
               -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mono"
+            if [ "$PRIVATE" != "true" ]; then exit 0; fi
             git config user.name github-actions
             git config user.email github-actions@users.noreply.github.com
             git add debug.keystore
