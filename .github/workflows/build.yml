@@ -27,7 +27,13 @@ jobs:
       - name: Imza acari
         env:
           PRIVATE: ${{ github.event.repository.private }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
+          # GitHub Secret varsa, sabit imza acari ondan goturulur
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > debug.keystore
+            exit 0
+          fi
           if [ ! -f debug.keystore ]; then
             keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
               -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mono"
@@ -41,8 +47,9 @@ jobs:
 
       - name: Yig
         run: |
-          mkdir -p src
-          cp MainActivity.java src/
+          mkdir -p src res/xml
+          cp *.java src/
+          cp accessibility.xml res/xml/
           gradle assembleDebug --no-daemon
 
       # APK "Releases" bolmesine zipsiz fayl kimi qoyulur

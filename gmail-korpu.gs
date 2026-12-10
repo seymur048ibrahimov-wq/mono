@@ -10,6 +10,7 @@ function qur() {
     props.setProperty('SECRET', secret);
   }
   GmailApp.getInboxUnreadCount(); // Gmail icazesini istemek ucun
+  CalendarApp.getDefaultCalendar().getName(); // Teqvim icazesi
   Logger.log('Gizli kod: ' + secret);
 }
 
@@ -52,6 +53,21 @@ function doPost(e) {
     if (req.action === 'send') {
       GmailApp.sendEmail(req.to, req.subject, req.body);
       return reply({ result: 'Gonderildi' });
+    }
+    if (req.action === 'events') {
+      var days = Math.min(Math.max(Number(req.days) || 1, 1), 31);
+      var now = new Date();
+      var events = CalendarApp.getDefaultCalendar().getEvents(now, new Date(now.getTime() + days * 86400000));
+      return reply({ events: events.slice(0, 30).map(function (ev) {
+        return { title: ev.getTitle(), start: String(ev.getStartTime()), end: String(ev.getEndTime()) };
+      }) });
+    }
+    if (req.action === 'event') {
+      var p = req.start.split(/[- :T]/).map(Number);
+      var start = new Date(p[0], p[1] - 1, p[2], p[3], p[4]);
+      var end = new Date(start.getTime() + (Number(req.minutes) || 60) * 60000);
+      CalendarApp.getDefaultCalendar().createEvent(req.title, start, end);
+      return reply({ result: 'Tedbir elave edildi' });
     }
     return reply({ error: 'Namelum emeliyyat' });
   } catch (err) {
