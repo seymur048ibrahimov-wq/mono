@@ -11,6 +11,7 @@ function qur() {
   }
   GmailApp.getInboxUnreadCount(); // Gmail icazesini istemek ucun
   CalendarApp.getDefaultCalendar().getName(); // Teqvim icazesi
+  DriveApp.getRootFolder().getName(); // Drive icazesi
   Logger.log('Gizli kod: ' + secret);
 }
 
@@ -68,6 +69,30 @@ function doPost(e) {
       var end = new Date(start.getTime() + (Number(req.minutes) || 60) * 60000);
       CalendarApp.getDefaultCalendar().createEvent(req.title, start, end);
       return reply({ result: 'Tedbir elave edildi' });
+    }
+    if (req.action === 'manage') {
+      var th = GmailApp.getThreadById(req.id);
+      if (req.op === 'read') th.markRead();
+      else if (req.op === 'unread') th.markUnread();
+      else if (req.op === 'archive') th.moveToArchive();
+      else if (req.op === 'star') th.getMessages().pop().star();
+      else if (req.op === 'trash') th.moveToTrash();
+      else return reply({ error: 'Namelum op' });
+      return reply({ result: 'Edildi' });
+    }
+    if (req.action === 'reply') {
+      GmailApp.getThreadById(req.id).reply(req.body);
+      return reply({ result: 'Cavab gonderildi' });
+    }
+    if (req.action === 'drive') {
+      var q = String(req.query || '').replace(/[\\"]/g, '');
+      var it = DriveApp.searchFiles('title contains "' + q + '" and trashed = false');
+      var files = [];
+      while (it.hasNext() && files.length < 10) {
+        var f = it.next();
+        files.push({ name: f.getName(), url: f.getUrl(), updated: String(f.getLastUpdated()) });
+      }
+      return reply({ files: files });
     }
     return reply({ error: 'Namelum emeliyyat' });
   } catch (err) {
